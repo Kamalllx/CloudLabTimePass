@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Life Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Premium Dark Theme Core */
+        body {
+            background-color: #1a1c23; /* Solid base for Neumorphism */
+            color: #e2e8f0;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* Neumorphic Elements (Soft 3D pop out) */
+        .neu-card {
+            background: #1a1c23;
+            border-radius: 20px;
+            box-shadow: 8px 8px 16px #121419, -8px -8px 16px #22242d;
+        }
+        .neu-btn {
+            background: #1a1c23;
+            box-shadow: 5px 5px 10px #121419, -5px -5px 10px #22242d;
+            transition: all 0.2s ease-in-out;
+        }
+        .neu-btn:hover {
+            box-shadow: inset 5px 5px 10px #121419, inset -5px -5px 10px #22242d;
+            color: #a855f7;
+        }
+        .neu-input {
+            background: #1a1c23;
+            box-shadow: inset 5px 5px 10px #121419, inset -5px -5px 10px #22242d;
+            border: none;
+            color: white;
+        }
+        .neu-input:focus {
+            outline: none;
+            box-shadow: inset 5px 5px 10px #121419, inset -5px -5px 10px #22242d, 0 0 10px rgba(168,85,247,0.3);
+        }
+
+        /* Glassmorphic Overlays (For analytics panels/modals) */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+        }
+
+        /* Page Routing Logic */
+        .page-section { display: none; }
+        .page-section.active { display: block; animation: fadeIn 0.4s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="flex h-screen">
+
+    <nav class="w-64 neu-card m-4 p-6 flex flex-col justify-between z-10">
+        <div>
+            <h1 class="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-600 mb-10 tracking-widest uppercase">Nexus OS</h1>
+            <ul class="space-y-4">
+                <li><button onclick="nav('dashboard')" class="neu-btn w-full text-left py-3 px-5 rounded-xl font-semibold"><i class="fas fa-chart-pie mr-3"></i> Dashboard</button></li>
+                <li><button onclick="nav('groceries')" class="neu-btn w-full text-left py-3 px-5 rounded-xl font-semibold"><i class="fas fa-shopping-cart mr-3"></i> Groceries</button></li>
+                <li><button onclick="nav('fitness')" class="neu-btn w-full text-left py-3 px-5 rounded-xl font-semibold"><i class="fas fa-dumbbell mr-3"></i> Fitness</button></li>
+            </ul>
+        </div>
+        <div class="text-xs text-gray-500 text-center">v2.0 High Five Edition</div>
+    </nav>
+
+    <main class="flex-1 p-8 overflow-y-auto">
+        
+        <section id="dashboard" class="page-section active">
+            <h2 class="text-4xl font-bold mb-8">Analytics Overview</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="glass-panel p-6 shadow-2xl">
+                    <h3 class="text-xl font-semibold mb-4 text-emerald-400">Grocery Spending by Category</h3>
+                    <canvas id="groceryChart"></canvas>
+                </div>
+                <div class="glass-panel p-6 shadow-2xl">
+                    <h3 class="text-xl font-semibold mb-4 text-pink-400">Caloric Burn (Over Time)</h3>
+                    <canvas id="fitnessChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="groceries" class="page-section">
+            <h2 class="text-4xl font-bold mb-8 text-emerald-400">Grocery Hub</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="neu-card p-6 lg:col-span-1 h-fit">
+                    <h3 class="text-xl font-bold mb-4">Add Item</h3>
+                    <form id="groceryForm" class="space-y-4">
+                        <input type="text" id="g-item" placeholder="Item Name" class="neu-input w-full p-3 rounded-xl" required>
+                        <input type="text" id="g-category" placeholder="Category" class="neu-input w-full p-3 rounded-xl" required>
+                        <div class="flex gap-4">
+                            <input type="number" id="g-qty" placeholder="Qty" class="neu-input w-1/2 p-3 rounded-xl" required>
+                            <input type="number" step="0.01" id="g-price" placeholder="Price ($)" class="neu-input w-1/2 p-3 rounded-xl" required>
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-500 text-gray-900 font-bold py-3 rounded-xl hover:bg-emerald-400 transition shadow-[0_0_15px_rgba(16,185,129,0.5)]">Add to Cart</button>
+                    </form>
+                </div>
+                <div class="glass-panel p-6 lg:col-span-2">
+                    <h3 class="text-xl font-bold mb-4">Current List</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-gray-700 text-emerald-400">
+                                    <th class="p-3">Item</th>
+                                    <th class="p-3">Category</th>
+                                    <th class="p-3">Qty x Price</th>
+                                    <th class="p-3">Total</th>
+                                    <th class="p-3">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="groceryTableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="fitness" class="page-section">
+            <h2 class="text-4xl font-bold mb-8 text-pink-400">Fitness Hub</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="neu-card p-6 lg:col-span-1 h-fit">
+                    <h3 class="text-xl font-bold mb-4">Log Activity</h3>
+                    <form id="fitnessForm" class="space-y-4">
+                        <input type="text" id="f-activity" placeholder="Activity (e.g. Running)" class="neu-input w-full p-3 rounded-xl" required>
+                        <input type="number" id="f-duration" placeholder="Duration (mins)" class="neu-input w-full p-3 rounded-xl" required>
+                        <input type="number" id="f-calories" placeholder="Calories Burned" class="neu-input w-full p-3 rounded-xl" required>
+                        <button type="submit" class="w-full bg-pink-500 text-white font-bold py-3 rounded-xl hover:bg-pink-400 transition shadow-[0_0_15px_rgba(236,72,153,0.5)]">Log It</button>
+                    </form>
+                </div>
+                <div class="glass-panel p-6 lg:col-span-2">
+                    <h3 class="text-xl font-bold mb-4">Activity History</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-gray-700 text-pink-400">
+                                    <th class="p-3">Date</th>
+                                    <th class="p-3">Activity</th>
+                                    <th class="p-3">Duration</th>
+                                    <th class="p-3">Calories</th>
+                                    <th class="p-3">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fitnessTableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- 1. Router Logic ---
+        function nav(pageId) {
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            if(pageId === 'dashboard') loadAnalytics();
+            if(pageId === 'groceries') loadGroceries();
+            if(pageId === 'fitness') loadFitness();
+        }
+
+        // --- 2. Chart Variables ---
+        let gChartInstance = null;
+        let fChartInstance = null;
+
+        // --- 3. Groceries CRUD ---
+        async function loadGroceries() {
+            const res = await fetch('/api/groceries');
+            const data = await res.json();
+            const tbody = document.getElementById('groceryTableBody');
+            tbody.innerHTML = '';
+            data.forEach(item => {
+                const total = (item.quantity * item.price).toFixed(2);
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-800 hover:bg-white/5 transition">
+                        <td class="p-3">${item.item}</td>
+                        <td class="p-3"><span class="bg-gray-800 px-2 py-1 rounded text-xs">${item.category}</span></td>
+                        <td class="p-3">${item.quantity} x $${item.price}</td>
+                        <td class="p-3 font-bold text-emerald-400">$${total}</td>
+                        <td class="p-3"><button onclick="deleteData('/api/groceries/${item._id}', loadGroceries)" class="text-red-400 hover:text-red-300"><i class="fas fa-trash"></i></button></td>
+                    </tr>`;
+            });
+        }
+
+        document.getElementById('groceryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetch('/api/groceries', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ item: document.getElementById('g-item').value, category: document.getElementById('g-category').value, quantity: document.getElementById('g-qty').value, price: document.getElementById('g-price').value })
+            });
+            e.target.reset();
+            loadGroceries();
+        });
+
+        // --- 4. Fitness CRUD ---
+        async function loadFitness() {
+            const res = await fetch('/api/fitness');
+            const data = await res.json();
+            const tbody = document.getElementById('fitnessTableBody');
+            tbody.innerHTML = '';
+            data.forEach(item => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-800 hover:bg-white/5 transition">
+                        <td class="p-3 text-gray-400 text-sm">${item.date}</td>
+                        <td class="p-3 font-semibold">${item.activity}</td>
+                        <td class="p-3">${item.duration_mins} m</td>
+                        <td class="p-3 font-bold text-pink-400">${item.calories_burned} kcal</td>
+                        <td class="p-3"><button onclick="deleteData('/api/fitness/${item._id}', loadFitness)" class="text-red-400 hover:text-red-300"><i class="fas fa-trash"></i></button></td>
+                    </tr>`;
+            });
+        }
+
+        document.getElementById('fitnessForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetch('/api/fitness', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ activity: document.getElementById('f-activity').value, duration: document.getElementById('f-duration').value, calories: document.getElementById('f-calories').value })
+            });
+            e.target.reset();
+            loadFitness();
+        });
+
+        // --- 5. Shared Delete Helper ---
+        async function deleteData(endpoint, reloadCallback) {
+            if(confirm("Delete this entry?")) {
+                await fetch(endpoint, { method: 'DELETE' });
+                reloadCallback();
+            }
+        }
+
+        // --- 6. Analytics & Charts ---
+        Chart.defaults.color = '#9ca3af'; // Tailwind gray-400
+        Chart.defaults.font.family = 'sans-serif';
+
+        async function loadAnalytics() {
+            // Fetch Grocery Analytics
+            const gRes = await fetch('/api/groceries/analytics');
+            const gData = await gRes.json();
+            
+            // Fetch Fitness Analytics
+            const fRes = await fetch('/api/fitness/analytics');
+            const fData = await fRes.json();
+
+            // Destroy old charts to prevent glitching when reloading dashboard
+            if(gChartInstance) gChartInstance.destroy();
+            if(fChartInstance) fChartInstance.destroy();
+
+            // Render Grocery Pie Chart
+            const gCtx = document.getElementById('groceryChart').getContext('2d');
+            gChartInstance = new Chart(gCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: gData.map(d => d._id),
+                    datasets: [{
+                        data: gData.map(d => d.totalSpent),
+                        backgroundColor: ['#34d399', '#f472b6', '#a78bfa', '#60a5fa', '#fbbf24'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: { cutout: '70%', plugins: { legend: { position: 'right' } } }
+            });
+
+            // Render Fitness Line Chart
+            const fCtx = document.getElementById('fitnessChart').getContext('2d');
+            fChartInstance = new Chart(fCtx, {
+                type: 'line',
+                data: {
+                    labels: fData.map(d => d._id),
+                    datasets: [{
+                        label: 'Calories Burned',
+                        data: fData.map(d => d.totalCalories),
+                        borderColor: '#f472b6',
+                        backgroundColor: 'rgba(244, 114, 182, 0.2)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: { scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } } }
+            });
+        }
+
+        // Initialize App
+        loadAnalytics();
+    </script>
+</body>
+</html>
