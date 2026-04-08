@@ -68,6 +68,7 @@
             </ul>
         </div>
         <div class="text-xs text-gray-500 text-center">v2.0 High Five Edition</div>
+        <div class="text-xs text-gray-700 text-center">High on smokers</div>
     </nav>
 
     <main class="flex-1 p-8 overflow-y-auto">
@@ -207,6 +208,9 @@
             const tbody = document.getElementById('fitnessTableBody');
             tbody.innerHTML = '';
             data.forEach(item => {
+                if (item.calories < 1000) {
+                    console.log("Why are you always sitting in your room doing nothing. Do something go on a hike.")
+                }
                 tbody.innerHTML += `
                     <tr class="border-b border-gray-800 hover:bg-white/5 transition">
                         <td class="p-3 text-gray-400 text-sm">${item.date}</td>
